@@ -1,0 +1,6 @@
+{
+  "name": "VolldepotA: Viernes de Thrash en Deusto",
+  "description": "Aventura gráfica realista sobre VolldepotA (Iker, Oihan e Ibón 'Boni') en Deusto y Bilbao, con música thrash en vivo, cambios rápidos de cámara, perfiles y chat en tiempo real.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
