@@ -52,7 +52,16 @@ const CONTEXT_REPLIES: Array<{
     senderName: 'Tamara',
     replies: [
       'En serio me habéis traído a una biblioteca municipal clausurada... al menos aquí hay silencio para pensar en mis decisiones vitales.',
-      'Pitiki dice que "la fecha era orientativa". Qué maravilla de gestión, Boni.',
+      'Pitiki es un encanto y fundadora del grupo, pero la fecha de este flyer era muy orientativa, Boni.',
+    ],
+  },
+  {
+    trigger: /boda|museo|bellas artes|fundadora/i,
+    senderId: 'pitiki',
+    senderName: 'Pitiki',
+    replies: [
+      '¡Ay, qué recuerdo tan bonito! En mi boda en el Museo de Bellas Artes la canción que me hizo VolldepotA fue el temazo de la noche.',
+      'Aunque no toque instrumento, ser fundadora con Iker, Oihan y Boni y haberos puesto el nombre es de mis mayores orgullos.',
     ],
   },
   {
@@ -65,12 +74,138 @@ const CONTEXT_REPLIES: Array<{
     ],
   },
   {
-    trigger: /fede|chorip[aá]n|esnif|nariz|operad|longitud|gordo/i,
+    trigger: /fede|chorip[aá]n|resopl|nariz|operad|longitud|gordo/i,
     senderId: 'fede',
     senderName: 'Fede',
     replies: [
       '¡*SNIFF, SNIFF*! Oye, estoy gordo como un choripán sí, pero desde que me operé para quitarme longitud de pene camino mucho más ligero.',
-      '¡*SNIFF*! Aquí sigo esnifando por la nariz detrás del contenedor con un choripán en cada mano. ¡VolldepotA!',
+      '¡*SNIFF*! Aquí sigo resoplando por la nariz detrás del contenedor con un choripán en cada mano. ¡VolldepotA!',
+    ],
+  },
+  {
+    trigger: /ib[aá]n|barbacoa|hinchado|bull/i,
+    senderId: 'iban',
+    senderName: 'Iban',
+    replies: [
+      '¡Estoy hinchado, sabes! No me toquéis los chorizos de la barbacoa que os aviso: ¡te van a petar el bull!',
+      'Boni, deja de dar voces junto a las brasas que estoy hinchado, sabes. ¡Te van a petar el bull!',
+    ],
+  },
+  {
+    trigger: /armon[ií]a|barman|camarero|txus/i,
+    senderId: 'camarero',
+    senderName: 'Barman del Bar Txus',
+    replies: [
+      'Todo en la barra del Bar Txus se sirve igual: con armonía.',
+      'Podéis gritar lo que queráis en la puerta, pero dentro del Txus se bebe y se echa a la gente... con armonía.',
+    ],
+  },
+  {
+    trigger: /rupi|vitoria|futbito|pisa|empresa|curro|trabajo/i,
+    senderId: 'shellok',
+    senderName: 'Ander (Sherlock)',
+    replies: [
+      '¡Mirad a Rupi el de Vitoria! ¡Cómo la pisa, cómo la pisa! (Por el balón de futbito, obviamente).',
+      'Rupi lleva la calidad de Vitoria en la suela y hasta aguanta a Boni en la misma empresa: ¡cómo la pisa!',
+    ],
+  },
+  {
+    trigger: /verde|reserva\s*2|paraninfo|gazte[tx]?e|leioa|dionisos/i,
+    senderId: 'sr_verde',
+    senderName: 'Sr. Verde',
+    replies: [
+      '¡Aupa VolldepotA! Desde el primer concierto de Reserva 2 en el Paraninfo de Deusto no habéis fallado a casi ninguno. ¡Sois súper amigos!',
+      '¡Qué fiestón histórico cuando toqué en el gaztetxe de Leioa con Discípulos de Dionisos y vinisteis toda la banda a vernos!',
+    ],
+  },
+  {
+    trigger: /esqu[ií]|asier|nieve|pies/i,
+    senderId: 'pitiki',
+    senderName: 'Pitiki',
+    replies: [
+      '¡Jajaja, no puedo con ese recuerdo! La novia de Asier gordo de la uni con los esquís al revés y solo diciendo «cómo me duelen los pies». ¡Qué risas con Iker, Boni y Tamara!',
+      '¡Todavía me lloran los ojos de la risa acordándome de los esquís al revés en aquel viaje!',
+    ],
+  },
+  {
+    trigger: /mario|h[aá]bito|saco|rubicundo/i,
+    senderId: 'mario',
+    senderName: 'Mario',
+    replies: [
+      '¡Jajaja! Aquí Mario desde el pupitre de al lado de Boni cantando: «¡Hábito de saco y vino rubicundo!».',
+      'Boni, en la próxima clase repetimos el dúo de «hábito de saco y vino rubicundo» a pleno pulmón.',
+    ],
+  },
+  {
+    trigger: /viguri|unai|casquillo|castillo|l[aá]mpara|apag[oó]n|luz/i,
+    senderId: 'unai_viguri',
+    senderName: 'Unai Viguri',
+    replies: [
+      '¡No me lo recordéis! Metí el dedo en un casquillo sin bombilla, dejé el bar entero sin luz y salí gritando mientras llorabais de risa.',
+      'Desde aquella cena destroyer de clase no vuelvo a tocar ni un interruptor.',
+    ],
+  },
+  {
+    trigger: /ba[ñn]o|cena|carrera|fiesta privada/i,
+    senderId: 'javi',
+    senderName: 'Javi (17/11)',
+    replies: [
+      '¡Qué miticazo la cena post-carrera! Todos metidos en el baño del local haciendo fiesta privada fumando cigarrillos y aspirando fuerte el aire del baño.',
+      'En esa cena destroyer había más gente dentro del baño que en la barra del bar.',
+    ],
+  },
+  {
+    trigger: /arrael|marshall|barakaldo|txupito|cristal|vasos rotos/i,
+    senderId: 'arrael',
+    senderName: 'Arrael',
+    replies: [
+      '¡Aquí estoy con el Marshall caliente como en los ensayos! Y de la noche de Barakaldo solo recuerdo lanzar txupitos hacia atrás y el ruido de pisar vasos rotos.',
+      '¡Qué partidazos de fútbol con Boni y Oihan y qué borracheras legendarias con la banda!',
+    ],
+  },
+  {
+    trigger: /ignacio|fich/i,
+    senderId: 'ignacio',
+    senderName: 'Ignacio (Fich)',
+    replies: [
+      '¡Aupa! Aquí Fich, presente en la noche de vasos rotos de Barakaldo y siempre apoyando a VolldepotA.',
+      'Si nos juntamos Pibol, Arrael y la banda hoy se repite lo de Barakaldo.',
+    ],
+  },
+  {
+    trigger: /pibol|corte ingl[eé]s|tanga|upv/i,
+    senderId: 'pibol',
+    senderName: 'Pibol',
+    replies: [
+      '¡Qué pasa chavales! Si hace falta algo de El Corte Inglés casi gratis ya sabéis a quién llamar.',
+      '¡El tanga de la fiesta de la UPV de Leioa es patrimonio histórico de Bizkaia!',
+    ],
+  },
+  {
+    trigger: /marota|zorroza|sozorra/i,
+    senderId: 'marota',
+    senderName: 'Marota',
+    replies: [
+      '¡Aquí Marota desde Zorroza! Bueno, «Sozorra» como lo llama siempre nuestro vecino Fede.',
+      'Pitiki y yo nos hicimos amigos porque vivíamos al lado en Zorroza, y con Fede al lado nunca falta la risa.',
+    ],
+  },
+  {
+    trigger: /giulio|intercambio|pinch|grasa|camisa blanca|polic[ií]a|coche de alfredo/i,
+    senderId: 'giulio',
+    senderName: 'Giulio',
+    replies: [
+      '¡Jajaja! Cuando viví en casa de Alfredo tocando el bajo y pinchamos su coche borrachos, el abrazo de grasa al policía dejó su camisa blanca como un cuadro abstracto.',
+      '¡Qué época con Arrael y Alfredo! El pobre policía todavía busca el quitamanchas para las manos negras de su camisa blanca.',
+    ],
+  },
+  {
+    trigger: /sandra|met[ií]a fichas|fichas/i,
+    senderId: 'sandra',
+    senderName: 'Sandra',
+    replies: [
+      '¡Presente en la noche de txupitos y vasos rotos de Barakaldo! Y sí, Unai Viguri no paraba de meterme fichas.',
+      'Entre los cristales rotos de Barakaldo y Unai Viguri metiéndome fichas, vaya noche inolvidable.',
     ],
   },
 ];
@@ -89,7 +224,7 @@ const FALLBACK_REPLIES: Array<{ senderId: CastMemberId; senderName: string; text
   {
     senderId: 'pitiki',
     senderName: 'Pitiki',
-    text: 'Confía en el proceso, tío. Cuando toquéis en la biblioteca se va a caer el techo.',
+    text: '¡Aupa chicos, que yo siempre creo en vosotros! Como fundadora de VolldepotA ya os digo que la vais a liar bien gorda hoy.',
   },
   {
     senderId: 'javi',

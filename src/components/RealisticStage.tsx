@@ -1,12 +1,15 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { thrashSynth, type ShoutWord } from '../audio/thrashSynth';
+import { DEFAULT_CHARACTER_APPEARANCE } from '../data/characterAppearance';
 import { TransparentActor } from './TransparentActor';
 import type {
   ActionModeType,
   BandMemberId,
   CameraMode,
   CastMemberId,
+  CharacterAppearance,
   SceneBackdropId,
+  SpeechGestureMode,
 } from '../types/game';
 
 const BACKDROP_URLS: Record<SceneBackdropId, string> = {
@@ -15,6 +18,7 @@ const BACKDROP_URLS: Record<SceneBackdropId, string> = {
   callejon_bilbao: '/src/assets/images/callejon_slayer_posters_1796688750227.jpg',
   metro_bilbao: '/src/assets/images/real_metro_bilbao_1796458034702.jpg',
   biblioteca_clausurada: '/src/assets/images/real_biblioteca_clausurada_1796458034557.jpg',
+  concierto_slayer: '/src/assets/images/concierto_volldepota_escenario_1798416714388.jpg',
 };
 
 export const PROTAGONIST_CAST: Record<
@@ -23,7 +27,7 @@ export const PROTAGONIST_CAST: Record<
 > = {
   iker: {
     name: 'Iker',
-    role: 'Bajo y Guitarra',
+    role: 'Bajo, Guitarra y Voz',
     photoUrl: '/src/assets/images/iker_musculado_1796687101467.jpg',
   },
   oihan: {
@@ -32,7 +36,7 @@ export const PROTAGONIST_CAST: Record<
     photoUrl: '/src/assets/images/oihan_musculado_1796687101436.jpg',
   },
   boni: {
-    name: 'Ibón (Boni)',
+    name: 'Ibon (Boni)',
     role: 'Guitarra y Voz',
     photoUrl: '/src/assets/images/boni_musculado_1796687101930.jpg',
   },
@@ -73,6 +77,8 @@ interface RealisticStageProps {
   actionTargetHits: number;
   onActionStrike?: () => void;
   onSmokeLaugh?: () => void;
+  memberAppearance?: Record<BandMemberId, CharacterAppearance>;
+  gestureMode?: SpeechGestureMode;
 }
 
 const CAMERA_SEQUENCE: CameraMode[] = [
@@ -117,10 +123,15 @@ export const RealisticStage: React.FC<RealisticStageProps> = ({
   actionTargetHits,
   onActionStrike,
   onSmokeLaugh,
+  memberAppearance = DEFAULT_CHARACTER_APPEARANCE,
+  gestureMode = 'alternar',
 }) => {
   const [imgFailed, setImgFailed] = useState(false);
   const [animTime, setAnimTime] = useState(0);
   const [isSpeakingPulse, setIsSpeakingPulse] = useState(false);
+  const [focusTurnIndex, setFocusTurnIndex] = useState(0);
+  const wasSpeechActiveRef = useRef(false);
+  const lastSpokenMemberRef = useRef<BandMemberId | null>(null);
   const backdropUrl = BACKDROP_URLS[backdrop];
 
   useEffect(() => {
@@ -167,6 +178,46 @@ export const RealisticStage: React.FC<RealisticStageProps> = ({
     }
     return null;
   }, [isShoutingBurst, selectedVoiceCharacter, isSceneSpeaking, activeSpeaker]);
+
+  // Rotate which band member recovers focus after each speech finishes or while resting on stage
+  useEffect(() => {
+    const speechNow = isShoutingBurst || isSceneSpeaking;
+    if (speechNow) {
+      if (activeProtagonistSpeaking) {
+        lastSpokenMemberRef.current = activeProtagonistSpeaking;
+      }
+      wasSpeechActiveRef.current = true;
+      return;
+    }
+
+    if (wasSpeechActiveRef.current) {
+      wasSpeechActiveRef.current = false;
+      setFocusTurnIndex((prev) => {
+        if (presentProtagonists.length <= 1) return 0;
+        const lastIdx = lastSpokenMemberRef.current
+          ? presentProtagonists.indexOf(lastSpokenMemberRef.current)
+          : -1;
+        return lastIdx >= 0
+          ? (lastIdx + 1) % presentProtagonists.length
+          : (prev + 1) % presentProtagonists.length;
+      });
+    }
+  }, [isShoutingBurst, isSceneSpeaking, activeProtagonistSpeaking, presentProtagonists]);
+
+  useEffect(() => {
+    if (isShoutingBurst || isSceneSpeaking || isActionScene || presentProtagonists.length <= 1) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setFocusTurnIndex((prev) => (prev + 1) % presentProtagonists.length);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [isShoutingBurst, isSceneSpeaking, isActionScene, presentProtagonists.length]);
+
+  const recoveredFocusMember: BandMemberId | null = useMemo(() => {
+    if (presentProtagonists.length === 0) return null;
+    return presentProtagonists[focusTurnIndex % presentProtagonists.length];
+  }, [presentProtagonists, focusTurnIndex]);
 
   const cameraTransform = useMemo(() => {
     if (!isActionScene) {
@@ -254,6 +305,12 @@ export const RealisticStage: React.FC<RealisticStageProps> = ({
     ? '¡ERES TAN GUARRA QUE TE COMES LOS CALIPOS DE RODILLAS!'
     : shoutWord === 'rayas_sombra'
     ? '¡PONTE UNAS RAYAS QUE HAGAN SOMBRA!'
+    : shoutWord === 'estoy_hinchado'
+    ? '¡ESTOY HINCHADO, SABES!'
+    : shoutWord === 'petar_bull'
+    ? '¡TE VAN A PETAR EL BULL!'
+    : shoutWord === 'con_armonia'
+    ? '¡CON ARMONÍA!'
     : '¡VOLLDEPOTA!';
 
   return (
@@ -411,7 +468,11 @@ export const RealisticStage: React.FC<RealisticStageProps> = ({
               const isSingleFirstPerson =
                 (isShoutingThisActor && selectedVoiceCharacter !== 'todos') ||
                 isSceneSpeakingThisActor;
-              const isSpeaking = isShoutingBurst ? isShoutingThisActor : activeSpeaker === memberId;
+              const isSpeaking = isShoutingBurst
+                ? isShoutingThisActor
+                : isSceneSpeaking
+                ? activeSpeaker === memberId
+                : recoveredFocusMember === memberId;
               const phase = MEMBER_PHASE[memberId];
               const laughingActive = smokingLaughMoment || isLaughingBurst;
 
@@ -529,6 +590,10 @@ export const RealisticStage: React.FC<RealisticStageProps> = ({
                       alt={member.name}
                       mouthOpen={mouthOpen}
                       mouthPos={MOUTH_POSITIONS[memberId]}
+                      shirtId={memberAppearance[memberId]?.shirtId}
+                      bulgeSize={memberAppearance[memberId]?.bulgeSize}
+                      gestureMode={gestureMode}
+                      isGesturing={false}
                       className={
                         isActivelyPronouncing
                           ? 'drop-shadow-[0_0_26px_rgba(245,158,11,0.85)]'
@@ -543,7 +608,7 @@ export const RealisticStage: React.FC<RealisticStageProps> = ({
                   {!isSingleFirstPerson && (
                     <div
                       className={`absolute bottom-1.5 px-2.5 py-0.5 rounded bg-black/80 border flex items-center gap-1.5 text-[10px] sm:text-xs ${
-                        selectedVoiceCharacter === memberId
+                        isActivelyPronouncing || (!anySpeechActive && recoveredFocusMember === memberId)
                           ? 'border-amber-400/70'
                           : 'border-white/10'
                       }`}

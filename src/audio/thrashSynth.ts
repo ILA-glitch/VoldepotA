@@ -19,7 +19,10 @@ export type ShoutWord =
   | 'meter_doblada'
   | 'calipo'
   | 'calipos_rodillas'
-  | 'rayas_sombra';
+  | 'rayas_sombra'
+  | 'estoy_hinchado'
+  | 'petar_bull'
+  | 'con_armonia';
 
 export type HfMaleVoiceId =
   | 'es_ES-davefx-medium'
@@ -32,6 +35,8 @@ export type TtsVoiceStyle =
   | 'aguda'
   | 'femenina_sensual'
   | HfMaleVoiceId;
+
+export type PhraseMood = 'alegre' | 'triste' | 'enfadado' | 'marikonson';
 
 export interface HfVoiceProgress {
   phase: 'downloading' | 'synthesizing' | 'ready';
@@ -78,14 +83,15 @@ class ThrashSynthEngine {
   private listeners = new Set<BeatListener>();
   private speechTimeline: SpeechTimeline | null = null;
   private audioEnvelope: AudioLipSyncEnvelope | null = null;
-  private currentHfSource: AudioBufferSourceNode | null = null;
+  private currentHfSources: AudioBufferSourceNode[] = [];
   private hfAudioCache = new Map<string, AudioBuffer>();
   private activeUtteranceId = 0;
+  private hfPlaybackRate = 1;
 
   // 175 BPM -> 16th note ~ 85.7ms
   private readonly baseStepMs = 86;
 
-  // Short random bursts from VA-MeatMAsacreV_281118_945512ab.mp3
+  // Short random bursts or full-track playback from VA-MeatMAsacreV_281118_945512ab.mp3
   private readonly songUrl = '/assets/aistudio/VA-MeatMAsacreV_281118_945512ab.mp3';
   private readonly songOffsets = [5, 16, 28, 41, 66, 82, 97, 116, 129, 154, 176, 190, 210];
   private snippetAudio: HTMLAudioElement | null = null;
@@ -93,6 +99,9 @@ class ThrashSynthEngine {
   private snippetFadeInterval: number | null = null;
   private snippetActive = false;
   private lastSegmentIndex = -1;
+  private concertAudio: HTMLAudioElement | null = null;
+  private concertFadeInterval: number | null = null;
+  private concertActive = false;
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -131,7 +140,17 @@ class ThrashSynthEngine {
     }
     if (muted) {
       this.stopSongSnippet(true);
+      if (this.concertAudio) {
+        this.concertAudio.muted = true;
+      }
       this.stopSpeech();
+    } else if (this.concertAudio) {
+      this.concertAudio.muted = false;
+      if (this.concertActive && this.concertAudio.paused) {
+        void this.concertAudio.play().catch(() => {
+          // ignore autoplay restriction
+        });
+      }
     }
   }
 
@@ -167,7 +186,113 @@ class ThrashSynthEngine {
       this.timerId = null;
     }
     this.stopSongSnippet(true);
+    this.stopFullSong(true);
     this.stopSpeech();
+  }
+
+  private clearConcertFade(): void {
+    if (this.concertFadeInterval !== null) {
+      window.clearInterval(this.concertFadeInterval);
+      this.concertFadeInterval = null;
+    }
+  }
+
+  private ensureConcertAudio(): HTMLAudioElement | null {
+    if (typeof window === 'undefined') return null;
+    if (!this.concertAudio) {
+      const audio = new Audio(this.songUrl);
+      audio.preload = 'auto';
+      audio.loop = true;
+      audio.volume = 0;
+      this.concertAudio = audio;
+    }
+    return this.concertAudio;
+  }
+
+  public isFullSongPlaying(): boolean {
+    return this.concertActive;
+  }
+
+  public startFullSong(targetVolume = 0.58, restartFromStart = true): void {
+    if (typeof window === 'undefined') return;
+    this.stopSongSnippet(true);
+    const audio = this.ensureConcertAudio();
+    if (!audio) return;
+
+    this.clearConcertFade();
+    this.concertActive = true;
+    audio.muted = this.isMuted;
+
+    if (restartFromStart && audio.currentTime > 0) {
+      try {
+        audio.currentTime = 0;
+      } catch {
+        // ignore seek edge case before metadata
+      }
+    }
+
+    if (this.isMuted) {
+      audio.volume = targetVolume;
+      return;
+    }
+
+    audio.volume = Math.max(0.05, audio.volume);
+    void audio.play().catch(() => {
+      // autoplay might require click; retrying on next interaction handles it
+    });
+
+    const startVol = audio.volume;
+    const steps = 10;
+    let tick = 0;
+    this.concertFadeInterval = window.setInterval(() => {
+      if (!this.concertActive || this.isMuted) {
+        this.clearConcertFade();
+        return;
+      }
+      tick += 1;
+      const ratio = tick / steps;
+      audio.volume = Math.min(targetVolume, startVol + (targetVolume - startVol) * ratio);
+      if (tick >= steps) {
+        this.clearConcertFade();
+      }
+    }, 45);
+  }
+
+  public stopFullSong(immediate = false): void {
+    this.clearConcertFade();
+    this.concertActive = false;
+    const audio = this.concertAudio;
+    if (!audio) return;
+
+    if (immediate || audio.paused) {
+      audio.volume = 0;
+      audio.pause();
+      try {
+        audio.currentTime = 0;
+      } catch {
+        // ignore seek edge case
+      }
+      return;
+    }
+
+    const startVol = audio.volume;
+    const steps = 10;
+    let tick = 0;
+    this.concertFadeInterval = window.setInterval(() => {
+      tick += 1;
+      const ratio = Math.max(0, 1 - tick / steps);
+      audio.volume = Math.max(0, startVol * ratio);
+      if (tick >= steps) {
+        this.clearConcertFade();
+        audio.pause();
+        audio.volume = 0;
+        try {
+          audio.currentTime = 0;
+        } catch {
+          // ignore
+        }
+      }
+    }, 40);
   }
 
   private clearSnippetTimers(): void {
@@ -231,7 +356,7 @@ class ThrashSynthEngine {
   }
 
   public playRandomSongSnippet(durationMs?: number): void {
-    if (typeof window === 'undefined' || this.isMuted) return;
+    if (typeof window === 'undefined' || this.isMuted || this.concertActive) return;
     const audio = this.ensureSnippetAudio();
     if (!audio) return;
 
@@ -493,16 +618,16 @@ class ThrashSynthEngine {
   }
 
   private stopActiveHfSource(): void {
-    if (this.currentHfSource) {
+    for (const src of this.currentHfSources) {
       try {
-        this.currentHfSource.onended = null;
-        this.currentHfSource.stop();
-        this.currentHfSource.disconnect();
+        src.onended = null;
+        src.stop();
+        src.disconnect();
       } catch {
         // ignore if already stopped
       }
-      this.currentHfSource = null;
     }
+    this.currentHfSources = [];
     this.audioEnvelope = null;
   }
 
@@ -512,7 +637,7 @@ class ThrashSynthEngine {
     // Priority 1: Real synthesized audio waveform envelope (Hugging Face Piper neural voices)
     const env = this.audioEnvelope;
     if (env && env.active && env.frames.length > 0) {
-      const elapsed = Math.max(0, now - env.startPerfMs);
+      const elapsed = Math.max(0, (now - env.startPerfMs) * this.hfPlaybackRate);
       if (elapsed >= env.durationMs) return 0;
       const floatIdx = elapsed / env.frameMs;
       const idx = Math.min(env.frames.length - 1, Math.floor(floatIdx));
@@ -694,7 +819,9 @@ class ThrashSynthEngine {
     buffer: AudioBuffer,
     utteranceId: number,
     onAudioStart?: (durationMs: number) => void,
-    onEnd?: () => void
+    onEnd?: () => void,
+    playbackRate = 1,
+    detuneCents = 0
   ): void {
     const ctx = this.ensureContext();
     if (!ctx || !this.speechGain || this.isMuted || utteranceId !== this.activeUtteranceId) {
@@ -712,25 +839,112 @@ class ThrashSynthEngine {
       }
     }
 
+    const safeRate = Math.max(0.7, Math.min(1.4, playbackRate));
+    this.hfPlaybackRate = safeRate;
+
     const source = ctx.createBufferSource();
     source.buffer = buffer;
+    source.playbackRate.value = safeRate;
+    if (detuneCents !== 0 && 'detune' in source) {
+      source.detune.value = detuneCents;
+    }
     source.connect(this.speechGain);
-    this.currentHfSource = source;
+    this.currentHfSources = [source];
 
     const envelope = this.buildAudioEnvelope(buffer);
     this.audioEnvelope = envelope;
 
     source.onended = () => {
-      if (this.currentHfSource === source) {
-        this.currentHfSource = null;
-      }
+      this.currentHfSources = this.currentHfSources.filter((s) => s !== source);
       if (utteranceId !== this.activeUtteranceId) return;
       this.audioEnvelope = null;
+      this.hfPlaybackRate = 1;
       onEnd?.();
     };
 
-    onAudioStart?.(envelope.durationMs);
+    onAudioStart?.(Math.round(envelope.durationMs / safeRate));
     source.start(ctx.currentTime);
+  }
+
+  private playUnisonHfBuffers(
+    layers: Array<{
+      buffer: AudioBuffer;
+      playbackRate: number;
+      detuneCents: number;
+      pan: number;
+      delaySec: number;
+    }>,
+    utteranceId: number,
+    onAudioStart?: (durationMs: number) => void,
+    onEnd?: () => void
+  ): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.speechGain || this.isMuted || utteranceId !== this.activeUtteranceId || layers.length === 0) {
+      onEnd?.();
+      return;
+    }
+
+    this.stopActiveHfSource();
+    this.speechTimeline = null;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
+    }
+
+    const baseEnv = this.buildAudioEnvelope(layers[0].buffer);
+    this.audioEnvelope = baseEnv;
+    this.hfPlaybackRate = layers[0].playbackRate;
+
+    let maxDurMs = 0;
+    let remaining = layers.length;
+    const sources: AudioBufferSourceNode[] = [];
+
+    for (const layer of layers) {
+      const safeRate = Math.max(0.7, Math.min(1.4, layer.playbackRate));
+      const src = ctx.createBufferSource();
+      src.buffer = layer.buffer;
+      src.playbackRate.value = safeRate;
+      if (layer.detuneCents !== 0 && 'detune' in src) {
+        src.detune.value = layer.detuneCents;
+      }
+
+      const layerGain = ctx.createGain();
+      layerGain.gain.value = 0.72;
+
+      if (typeof ctx.createStereoPanner === 'function') {
+        const panner = ctx.createStereoPanner();
+        panner.pan.value = Math.max(-1, Math.min(1, layer.pan));
+        src.connect(layerGain);
+        layerGain.connect(panner);
+        panner.connect(this.speechGain);
+      } else {
+        src.connect(layerGain);
+        layerGain.connect(this.speechGain);
+      }
+
+      const durMs = Math.round(((layer.buffer.duration / safeRate) + layer.delaySec) * 1000);
+      if (durMs > maxDurMs) maxDurMs = durMs;
+
+      src.onended = () => {
+        remaining -= 1;
+        this.currentHfSources = this.currentHfSources.filter((s) => s !== src);
+        if (utteranceId !== this.activeUtteranceId) return;
+        if (remaining <= 0) {
+          this.audioEnvelope = null;
+          this.hfPlaybackRate = 1;
+          onEnd?.();
+        }
+      };
+
+      sources.push(src);
+      src.start(ctx.currentTime + layer.delaySec);
+    }
+
+    this.currentHfSources = sources;
+    onAudioStart?.(Math.max(900, maxDurMs));
   }
 
   private async speakWithHuggingFaceVoice(
@@ -740,6 +954,8 @@ class ThrashSynthEngine {
     fallbackPitch: number,
     fallbackRate: number,
     options?: {
+      playbackRate?: number;
+      detuneCents?: number;
       onAudioStart?: (durationMs: number) => void;
       onLoadingProgress?: (progress: HfVoiceProgress) => void;
       onEnd?: () => void;
@@ -749,7 +965,14 @@ class ThrashSynthEngine {
     const cachedBuffer = this.hfAudioCache.get(cacheKey);
     if (cachedBuffer) {
       options?.onLoadingProgress?.({ phase: 'ready', voiceId, percent: 100 });
-      this.playDecodedHfBuffer(cachedBuffer, utteranceId, options?.onAudioStart, options?.onEnd);
+      this.playDecodedHfBuffer(
+        cachedBuffer,
+        utteranceId,
+        options?.onAudioStart,
+        options?.onEnd,
+        options?.playbackRate ?? 1,
+        options?.detuneCents ?? 0
+      );
       return;
     }
 
@@ -794,7 +1017,14 @@ class ThrashSynthEngine {
       this.hfAudioCache.set(cacheKey, audioBuf);
 
       options?.onLoadingProgress?.({ phase: 'ready', voiceId, percent: 100 });
-      this.playDecodedHfBuffer(audioBuf, utteranceId, options?.onAudioStart, options?.onEnd);
+      this.playDecodedHfBuffer(
+        audioBuf,
+        utteranceId,
+        options?.onAudioStart,
+        options?.onEnd,
+        options?.playbackRate ?? 1,
+        options?.detuneCents ?? 0
+      );
     } catch {
       if (utteranceId !== this.activeUtteranceId || this.isMuted) {
         options?.onEnd?.();
@@ -812,6 +1042,8 @@ class ThrashSynthEngine {
     options?: {
       pitch?: number;
       rate?: number;
+      playbackRate?: number;
+      detuneCents?: number;
       voiceStyle?: TtsVoiceStyle;
       onAudioStart?: (durationMs: number) => void;
       onLoadingProgress?: (progress: HfVoiceProgress) => void;
@@ -845,6 +1077,8 @@ class ThrashSynthEngine {
         }
       }
       void this.speakWithHuggingFaceVoice(trimmed, style, utteranceId, pitch, rate, {
+        playbackRate: options?.playbackRate,
+        detuneCents: options?.detuneCents,
         onAudioStart: options?.onAudioStart,
         onLoadingProgress: options?.onLoadingProgress,
         onEnd: options?.onEnd,
@@ -859,6 +1093,205 @@ class ThrashSynthEngine {
     const timelineMs = this.startSpeechTimeline(trimmed, rate);
     const estMs = Math.min(24000, Math.max(1000, Math.round(timelineMs)));
     options?.onAudioStart?.(estMs);
+    this.speakSpanish(trimmed, pitch, rate, 1.0, options?.onEnd, style);
+
+    return estMs;
+  }
+
+  private scheduleChorusSyllableTracks(text: string, rate: number): void {
+    const ctx = this.ensureContext();
+    if (!ctx || !this.speechGain || this.isMuted) return;
+
+    const vowels = [
+      { f1: 740, f2: 1240 }, // a
+      { f1: 520, f2: 1650 }, // e
+      { f1: 340, f2: 2050 }, // i
+      { f1: 500, f2: 900 },  // o
+      { f1: 350, f2: 820 },  // u
+    ];
+
+    const words = text.split(/\s+/).filter(Boolean);
+    const now = ctx.currentTime;
+    const baseBeat = 0.16 / Math.max(0.7, Math.min(1.4, rate));
+
+    // Two distinct accompanying male chorus voices (Iker deep bass + Oihan sharp mid)
+    const accompaniments = [
+      { basePitch: 108, delay: 0.015 }, // Iker default deep timbre
+      { basePitch: 162, delay: 0.032 }, // Oihan default higher timbre
+    ];
+
+    let cursor = 0;
+    words.forEach((word, wIdx) => {
+      const sylCount = Math.max(1, Math.min(4, Math.ceil(word.length / 3)));
+      for (let s = 0; s < sylCount; s++) {
+        const v = vowels[(wIdx + s) % vowels.length];
+        const dur = Math.min(0.18, baseBeat * 0.92);
+        accompaniments.forEach((acc, aIdx) => {
+          const pitchSlide = acc.basePitch * (1 + (aIdx === 0 ? -0.05 : 0.06) * ((s % 2) === 0 ? 1 : -1));
+          this.triggerFormantBurst(
+            now + cursor + acc.delay,
+            dur,
+            pitchSlide,
+            pitchSlide * 0.94,
+            v.f1,
+            v.f2,
+            0.14
+          );
+        });
+        cursor += baseBeat;
+      }
+      cursor += baseBeat * 0.35;
+    });
+  }
+
+  public speakUnisonText(
+    rawText: string,
+    options?: {
+      voiceStyle?: TtsVoiceStyle;
+      playbackRate?: number;
+      detuneCents?: number;
+      moodPitchDelta?: number;
+      moodRateMult?: number;
+      onAudioStart?: (durationMs: number) => void;
+      onLoadingProgress?: (progress: HfVoiceProgress) => void;
+      onEnd?: () => void;
+    }
+  ): number {
+    const trimmed = rawText.trim();
+    if (!trimmed || this.isMuted) {
+      this.speechTimeline = null;
+      this.stopActiveHfSource();
+      options?.onEnd?.();
+      return 0;
+    }
+
+    this.stopSongSnippet(true);
+    this.stopActiveHfSource();
+    this.ensureContext();
+
+    const style = options?.voiceStyle ?? 'normal';
+    const moodPitch = options?.moodPitchDelta ?? 0;
+    const moodRate = options?.moodRateMult ?? 1;
+    const baseDetune = options?.detuneCents ?? 0;
+    const baseHfRate = options?.playbackRate ?? 1;
+
+    if (isHfMaleVoice(style)) {
+      const utteranceId = ++this.activeUtteranceId;
+      this.speechTimeline = null;
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // ignore
+        }
+      }
+
+      void (async () => {
+        try {
+          const vits = await import('@diffusionstudio/vits-web');
+          if (utteranceId !== this.activeUtteranceId || this.isMuted) return;
+
+          const cachedIds = await this.getCachedHfVoices();
+          const defaultThree: HfMaleVoiceId[] = [
+            'es_ES-davefx-medium', // Iker
+            'es_ES-sharvard-medium', // Oihan
+            'es_MX-ald-medium', // Ibon
+          ];
+          const allThreeCached = defaultThree.every((id) => cachedIds.includes(id));
+
+          const fetchBuffer = async (voiceId: HfMaleVoiceId): Promise<AudioBuffer> => {
+            const cacheKey = `${voiceId}::${trimmed}`;
+            const hit = this.hfAudioCache.get(cacheKey);
+            if (hit) return hit;
+
+            options?.onLoadingProgress?.({ phase: 'downloading', voiceId, percent: 0 });
+            const wavBlob = await vits.predict({ text: trimmed, voiceId }, (progress) => {
+              if (utteranceId !== this.activeUtteranceId) return;
+              const pct =
+                progress.total > 0
+                  ? Math.min(100, Math.round((progress.loaded * 100) / progress.total))
+                  : null;
+              options?.onLoadingProgress?.({
+                phase: pct !== null && pct >= 100 ? 'synthesizing' : 'downloading',
+                voiceId,
+                percent: pct,
+              });
+            });
+            const ctx = this.ensureContext();
+            if (!ctx) throw new Error('AudioContext unavailable');
+            if (ctx.state === 'suspended') await ctx.resume();
+            const arr = await wavBlob.arrayBuffer();
+            const buf = await ctx.decodeAudioData(arr);
+            this.hfAudioCache.set(cacheKey, buf);
+            return buf;
+          };
+
+          if (allThreeCached) {
+            const [ikerBuf, oihanBuf, boniBuf] = await Promise.all(
+              defaultThree.map((id) => fetchBuffer(id))
+            );
+            if (utteranceId !== this.activeUtteranceId || this.isMuted) return;
+            options?.onLoadingProgress?.({ phase: 'ready', voiceId: style, percent: 100 });
+            this.playUnisonHfBuffers(
+              [
+                { buffer: boniBuf, playbackRate: baseHfRate * 1.03, detuneCents: baseDetune + 40, pan: 0, delaySec: 0 },
+                { buffer: ikerBuf, playbackRate: baseHfRate * 0.98, detuneCents: baseDetune - 90, pan: -0.6, delaySec: 0.018 },
+                { buffer: oihanBuf, playbackRate: baseHfRate * 1.05, detuneCents: baseDetune + 110, pan: 0.6, delaySec: 0.032 },
+              ],
+              utteranceId,
+              options?.onAudioStart,
+              options?.onEnd
+            );
+            return;
+          }
+
+          // Synthesize selected HF voice and layer all 3 default vocal characters in stereo unison
+          const primaryBuf = await fetchBuffer(style);
+          if (utteranceId !== this.activeUtteranceId || this.isMuted) return;
+          options?.onLoadingProgress?.({ phase: 'ready', voiceId: style, percent: 100 });
+          this.playUnisonHfBuffers(
+            [
+              { buffer: primaryBuf, playbackRate: baseHfRate, detuneCents: baseDetune, pan: 0, delaySec: 0 },
+              { buffer: primaryBuf, playbackRate: baseHfRate * 0.96, detuneCents: baseDetune - 170, pan: -0.6, delaySec: 0.02 },
+              { buffer: primaryBuf, playbackRate: baseHfRate * 1.05, detuneCents: baseDetune + 150, pan: 0.6, delaySec: 0.036 },
+            ],
+            utteranceId,
+            options?.onAudioStart,
+            options?.onEnd
+          );
+        } catch {
+          if (utteranceId !== this.activeUtteranceId || this.isMuted) {
+            options?.onEnd?.();
+            return;
+          }
+          options?.onLoadingProgress?.({ phase: 'ready', voiceId: style, percent: 100 });
+          const fallbackRate = Math.max(0.7, Math.min(1.4, 1.04 * moodRate));
+          const fallbackPitch = Math.max(0.6, Math.min(1.5, 0.96 + moodPitch));
+          const tlMs = this.startSpeechTimeline(trimmed, fallbackRate);
+          options?.onAudioStart?.(Math.min(24000, Math.max(1000, Math.round(tlMs))));
+          this.scheduleChorusSyllableTracks(trimmed, fallbackRate);
+          this.speakSpanish(trimmed, fallbackPitch, fallbackRate, 1.0, options?.onEnd, 'normal');
+        }
+      })();
+      return -1;
+    }
+
+    // Instant 3-voice unison: primary default voice (Ibon) + Iker & Oihan stereo formant chorus
+    const rate = Math.max(0.7, Math.min(1.4, (style === 'femenina_sensual' ? 0.86 : 1.05) * moodRate));
+    const basePitch =
+      style === 'grave'
+        ? 0.82
+        : style === 'aguda'
+        ? 1.18
+        : style === 'femenina_sensual'
+        ? 1.16
+        : 0.96;
+    const pitch = Math.max(0.58, Math.min(1.6, basePitch + moodPitch));
+
+    const timelineMs = this.startSpeechTimeline(trimmed, rate);
+    const estMs = Math.min(24000, Math.max(1000, Math.round(timelineMs)));
+    options?.onAudioStart?.(estMs);
+    this.scheduleChorusSyllableTracks(trimmed, rate);
     this.speakSpanish(trimmed, pitch, rate, 1.0, options?.onEnd, style);
 
     return estMs;
@@ -1351,6 +1784,46 @@ class ThrashSynthEngine {
           { t: 1.07, dur: 0.13, f1: 750, f2: 1250 },
           { t: 1.21, dur: 0.15, f1: 500, f2: 880 },
           { t: 1.37, dur: 0.36, f1: 760, f2: 1250 },
+        ],
+      },
+      estoy_hinchado: {
+        spoken: '¡Estoy hinchado, sabes!',
+        pitch: 0.86,
+        rate: 1.04,
+        syllables: [
+          { t: 0.0, dur: 0.12, f1: 540, f2: 1620 },
+          { t: 0.13, dur: 0.14, f1: 500, f2: 880 },
+          { t: 0.28, dur: 0.12, f1: 320, f2: 2050 },
+          { t: 0.41, dur: 0.14, f1: 760, f2: 1250 },
+          { t: 0.56, dur: 0.14, f1: 500, f2: 880 },
+          { t: 0.71, dur: 0.14, f1: 760, f2: 1250 },
+          { t: 0.86, dur: 0.32, f1: 540, f2: 1620 },
+        ],
+      },
+      petar_bull: {
+        spoken: '¡Te van a petar el bull!',
+        pitch: 0.88,
+        rate: 1.1,
+        syllables: [
+          { t: 0.0, dur: 0.11, f1: 540, f2: 1620 },
+          { t: 0.12, dur: 0.12, f1: 760, f2: 1250 },
+          { t: 0.25, dur: 0.11, f1: 760, f2: 1250 },
+          { t: 0.37, dur: 0.12, f1: 540, f2: 1620 },
+          { t: 0.5, dur: 0.14, f1: 760, f2: 1250 },
+          { t: 0.65, dur: 0.11, f1: 540, f2: 1620 },
+          { t: 0.77, dur: 0.36, f1: 350, f2: 850 },
+        ],
+      },
+      con_armonia: {
+        spoken: 'Con armonía...',
+        pitch: 0.82,
+        rate: 0.96,
+        syllables: [
+          { t: 0.0, dur: 0.14, f1: 500, f2: 880 },
+          { t: 0.15, dur: 0.14, f1: 750, f2: 1240 },
+          { t: 0.3, dur: 0.16, f1: 500, f2: 880 },
+          { t: 0.47, dur: 0.18, f1: 320, f2: 2050 },
+          { t: 0.66, dur: 0.36, f1: 760, f2: 1250 },
         ],
       },
     };

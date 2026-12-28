@@ -1,12 +1,26 @@
 import React, { useState } from 'react';
-import { Heart, MessageSquare, Pencil, Plus, Send } from 'lucide-react';
+import { Heart, MessageSquare, Pencil, Plus, Send, Shirt } from 'lucide-react';
+import {
+  BULGE_OPTIONS,
+  SHIRT_CATALOG,
+  SHIRT_MAP,
+} from '../data/characterAppearance';
 import { TransparentActor } from './TransparentActor';
-import type { BandMemberId, BandProfile, FeedPost } from '../types/game';
+import type {
+  BandMemberId,
+  BandProfile,
+  BulgeSizeId,
+  CharacterAppearance,
+  FeedPost,
+  ShirtId,
+} from '../types/game';
 
 interface ProfilesViewProps {
   profiles: Record<BandMemberId, BandProfile>;
   posts: FeedPost[];
   activeMember: BandMemberId;
+  memberAppearance: Record<BandMemberId, CharacterAppearance>;
+  onUpdateAppearance: (id: BandMemberId, patch: Partial<CharacterAppearance>) => void;
   onSelectMember: (id: BandMemberId) => void;
   onUpdateProfile: (id: BandMemberId, patch: Partial<BandProfile>) => void;
   onPublishPost: (authorId: BandMemberId, text: string, tag: string) => void;
@@ -41,6 +55,8 @@ export const ProfilesView: React.FC<ProfilesViewProps> = ({
   profiles,
   posts,
   activeMember,
+  memberAppearance,
+  onUpdateAppearance,
   onSelectMember,
   onUpdateProfile,
   onPublishPost,
@@ -48,6 +64,7 @@ export const ProfilesView: React.FC<ProfilesViewProps> = ({
   onAddComment,
 }) => {
   const profile = profiles[activeMember];
+  const appearance = memberAppearance[activeMember];
   const accent = ACCENT_MAP[profile.accentColor];
 
   const [isEditing, setIsEditing] = useState(false);
@@ -96,7 +113,7 @@ export const ProfilesView: React.FC<ProfilesViewProps> = ({
         <div>
           <h2 className="font-display text-2xl text-white">Perfil del Grupo</h2>
           <p className="text-xs text-zinc-400 mt-1">
-            Elige a Iker, Oihan o Ibón (Boni) para personalizar su perfil y publicar en el feed.
+            Elige a Iker, Oihan o Ibon (Boni) para personalizar su perfil y publicar en el feed.
           </p>
         </div>
 
@@ -116,7 +133,7 @@ export const ProfilesView: React.FC<ProfilesViewProps> = ({
                   isActive ? 'bg-red-600 text-white' : 'text-zinc-400 hover:text-white'
                 }`}
               >
-                {id === 'iker' ? 'Iker' : id === 'oihan' ? 'Oihan' : 'Ibón (Boni)'}
+                {id === 'iker' ? 'Iker' : id === 'oihan' ? 'Oihan' : 'Ibon (Boni)'}
               </button>
             );
           })}
@@ -129,7 +146,9 @@ export const ProfilesView: React.FC<ProfilesViewProps> = ({
               <TransparentActor
                 src={profile.avatarUrl}
                 alt={profile.name}
-                className="w-16 h-20 rounded-md object-cover object-top bg-[#0B0D12] border border-white/15 shrink-0"
+                shirtId={appearance.shirtId}
+                bulgeSize={appearance.bulgeSize}
+                className="w-24 h-32 rounded-md object-contain object-bottom bg-[#0B0D12] border border-white/15 shrink-0"
               />
               <div>
                 <h3 className="text-lg font-bold text-white">{profile.name}</h3>
@@ -137,6 +156,10 @@ export const ProfilesView: React.FC<ProfilesViewProps> = ({
                   <span className={accent.text}>{profile.nickname}</span>
                   <span aria-hidden="true">·</span>
                   <span>{profile.instrument}</span>
+                </div>
+                <div className="text-[11px] text-amber-300 mt-1">
+                  {SHIRT_MAP[appearance.shirtId].shortLabel} · Paquete{' '}
+                  {BULGE_OPTIONS.find((b) => b.id === appearance.bulgeSize)?.label ?? 'Normal'}
                 </div>
               </div>
             </div>
@@ -153,6 +176,54 @@ export const ProfilesView: React.FC<ProfilesViewProps> = ({
           {!isEditing ? (
             <div className="space-y-3 text-sm">
               <p className="text-zinc-300 leading-relaxed">{profile.bio}</p>
+
+              {/* Quick Outfit & Figure Controls */}
+              <div className="p-3 rounded-lg bg-[#0B0D12] border border-white/10 space-y-2.5 text-xs">
+                <div className="flex items-center gap-1.5 font-semibold text-amber-300">
+                  <Shirt className="w-3.5 h-3.5 text-red-400" />
+                  <span>Camiseta y Pantalón de {profile.name}</span>
+                </div>
+                <div>
+                  <label className="block text-[11px] text-zinc-400 mb-1">Camiseta</label>
+                  <select
+                    aria-label={`Camiseta de ${profile.name}`}
+                    value={appearance.shirtId}
+                    onChange={(e) =>
+                      onUpdateAppearance(activeMember, { shirtId: e.target.value as ShirtId })
+                    }
+                    className="w-full bg-[#141720] border border-white/15 rounded px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-red-500 cursor-pointer"
+                  >
+                    {SHIRT_CATALOG.map((shirt) => (
+                      <option key={shirt.id} value={shirt.id}>
+                        {shirt.label} ({shirt.ownerLabel})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] text-zinc-400 mb-1">
+                    Tamaño del paquete en el pantalón
+                  </label>
+                  <div className="grid grid-cols-5 gap-1">
+                    {BULGE_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() =>
+                          onUpdateAppearance(activeMember, { bulgeSize: opt.id as BulgeSizeId })
+                        }
+                        className={`py-1 px-1 text-[11px] rounded border transition-colors cursor-pointer ${
+                          appearance.bulgeSize === opt.id
+                            ? 'bg-red-600 text-white border-red-400 font-semibold'
+                            : 'bg-[#141720] text-zinc-300 border-white/10 hover:border-white/25'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
 
               <div className="space-y-1.5 pt-2 border-t border-white/10 text-xs">
                 <div className="flex justify-between gap-4">

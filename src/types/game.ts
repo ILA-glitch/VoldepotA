@@ -1,8 +1,24 @@
-export type AppTab = 'aventura' | 'perfiles' | 'chat' | 'finales';
+export type AppTab = 'aventura' | 'perfiles' | 'chat' | 'finales' | 'configuracion';
 
 export type GameState = 'TITLE_MENU' | 'PLAYING' | 'ENDING';
 
 export type BandMemberId = 'iker' | 'oihan' | 'boni';
+
+export type ShirtId =
+  | 'pantera'
+  | 'death'
+  | 'dark_tranquillity'
+  | 'volldepota_logo'
+  | 'volldepota_emblema';
+
+export type BulgeSizeId = 'discreto' | 'normal' | 'grande' | 'enorme' | 'brutal';
+
+export type SpeechGestureMode = 'fist_bump' | 'two_fingers' | 'alternar';
+
+export interface CharacterAppearance {
+  shirtId: ShirtId;
+  bulgeSize: BulgeSizeId;
+}
 
 export type CastMemberId =
   | BandMemberId
@@ -14,18 +30,33 @@ export type CastMemberId =
   | 'patricia'
   | 'javi'
   | 'fede'
+  | 'iban'
   | 'narrador'
   | 'callejero'
   | 'camarero'
   | 'chica'
-  | 'bibliotecaria';
+  | 'bibliotecaria'
+  | 'zurine'
+  | 'antonio'
+  | 'nagore'
+  | 'rupi'
+  | 'sr_verde'
+  | 'mario'
+  | 'unai_viguri'
+  | 'arrael'
+  | 'ignacio'
+  | 'pibol'
+  | 'marota'
+  | 'giulio'
+  | 'sandra';
 
 export type SceneBackdropId =
   | 'campus_deusto'
   | 'bar_yunque'
   | 'callejon_bilbao'
   | 'metro_bilbao'
-  | 'biblioteca_clausurada';
+  | 'biblioteca_clausurada'
+  | 'concierto_slayer';
 
 export type CameraMode =
   | 'WIDE'
@@ -35,7 +66,12 @@ export type CameraMode =
   | 'DUTCH_TILT'
   | 'CRASH_ZOOM';
 
-export type ActionModeType = 'none' | 'vinyl_exorcism' | 'metro_riff' | 'library_chaos';
+export type ActionModeType =
+  | 'none'
+  | 'vinyl_exorcism'
+  | 'metro_riff'
+  | 'library_chaos'
+  | 'slayer_concert';
 
 export interface DialogueChoice {
   id: string;
