@@ -48,7 +48,12 @@ export type CastMemberId =
   | 'pibol'
   | 'marota'
   | 'giulio'
-  | 'sandra';
+  | 'sandra'
+  | 'pasku'
+  | 'aguirre_musico'
+  | 'aguirre_romo'
+  | 'olatz'
+  | 'janire';
 
 export type SceneBackdropId =
   | 'campus_deusto'

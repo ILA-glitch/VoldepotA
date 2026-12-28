@@ -46,8 +46,8 @@ import type {
   StoryNode,
 } from './types/game';
 
-const STORAGE_PROFILES_KEY = 'volldepota_real_profiles_v6';
-const STORAGE_POSTS_KEY = 'volldepota_real_posts_v20';
+const STORAGE_PROFILES_KEY = 'volldepota_real_profiles_v7';
+const STORAGE_POSTS_KEY = 'volldepota_real_posts_v28';
 const STORAGE_ENDINGS_KEY = 'volldepota_real_endings_v1';
 const STORAGE_SAVED_PHRASES_KEY = 'volldepota_saved_phrases_v1';
 const STORAGE_APPEARANCE_KEY = 'volldepota_appearance_v1';
@@ -376,7 +376,9 @@ export default function App() {
         speaker === 'zurine' ||
         speaker === 'nagore' ||
         speaker === 'pitiki' ||
-        speaker === 'sandra';
+        speaker === 'sandra' ||
+        speaker === 'olatz' ||
+        speaker === 'janire';
       if (isFemale) {
         return { voiceStyle: 'femenina_sensual' as TtsVoiceStyle, pitch: 1.17, rate: 0.96 };
       }
@@ -414,6 +416,11 @@ export default function App() {
         marota: { style: userTone, pitch: 1.03, rate: 1.07 },
         giulio: { style: userTone, pitch: 1.02, rate: 1.06 },
         sandra: { style: 'femenina_sensual', pitch: 1.18, rate: 0.98 },
+        pasku: { style: userTone, pitch: 0.97, rate: 1.09 },
+        aguirre_musico: { style: userTone === 'normal' ? 'grave' : userTone, pitch: 0.91, rate: 1.02 },
+        aguirre_romo: { style: userTone, pitch: 1.04, rate: 1.1 },
+        olatz: { style: 'femenina_sensual', pitch: 1.16, rate: 0.97 },
+        janire: { style: 'femenina_sensual', pitch: 1.19, rate: 0.98 },
       };
       const entry = map[speaker] ?? map.boni;
       return { voiceStyle: entry.style, pitch: entry.pitch, rate: entry.rate };
@@ -846,9 +853,6 @@ export default function App() {
     }
 
     const nextNode = STORY_NODES[choice.nextNodeId];
-    if (choice.nextNodeId === 'callejon_fede' || choice.id === 'c_fede_sniff') {
-      thrashSynth.playSniff();
-    }
 
     if (nextNode) {
       if (nextNode.actionType === 'slayer_concert') {
@@ -871,7 +875,7 @@ export default function App() {
       appendSystemChat(
         'fede',
         'Fede',
-        '¡*SNIFF, SNIFF*! Me acabo de cruzar con VolldepotA en el callejón. Voy gordo como un choripán y recién operado para quitarme longitud, resoplando a tope.'
+        'Me acabo de cruzar con VolldepotA en el callejón con mi camiseta de Manowar. ¡Gordo como un choripán, recién operado y siempre fiel a Manowar y Stratovarius!'
       );
     } else if (choice.nextNodeId === 'metro_atrapados') {
       appendSystemChat(

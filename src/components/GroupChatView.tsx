@@ -74,12 +74,12 @@ const CONTEXT_REPLIES: Array<{
     ],
   },
   {
-    trigger: /fede|chorip[aá]n|resopl|nariz|operad|longitud|gordo/i,
+    trigger: /fede|chorip[aá]n|manowar|stratovarius|operad|longitud|gordo/i,
     senderId: 'fede',
     senderName: 'Fede',
     replies: [
-      '¡*SNIFF, SNIFF*! Oye, estoy gordo como un choripán sí, pero desde que me operé para quitarme longitud de pene camino mucho más ligero.',
-      '¡*SNIFF*! Aquí sigo resoplando por la nariz detrás del contenedor con un choripán en cada mano. ¡VolldepotA!',
+      'Oye, estoy gordo como un choripán sí, pero con mi camiseta de Manowar bien puesta y recién operado camino mucho más ligero.',
+      '¡Fan acérrimo de Manowar y Stratovarius! Aquí sigo detrás del contenedor con la camiseta puesta y un choripán en cada mano. ¡VolldepotA!',
     ],
   },
   {
@@ -191,12 +191,12 @@ const CONTEXT_REPLIES: Array<{
     ],
   },
   {
-    trigger: /giulio|intercambio|pinch|grasa|camisa blanca|polic[ií]a|coche de alfredo/i,
+    trigger: /giulio|intercambio|pinch|grasa|camisa blanca|polic[ií]a|coche de alfredo|jugar f[uú]tbol|est[aá]s maric[oó]n/i,
     senderId: 'giulio',
     senderName: 'Giulio',
     replies: [
-      '¡Jajaja! Cuando viví en casa de Alfredo tocando el bajo y pinchamos su coche borrachos, el abrazo de grasa al policía dejó su camisa blanca como un cuadro abstracto.',
-      '¡Qué época con Arrael y Alfredo! El pobre policía todavía busca el quitamanchas para las manos negras de su camisa blanca.',
+      '¡Ah! ¡Me gusta jugar fútbol! Cuando viví en casa de Alfredo tocando el bajo y pinchamos su coche borrachos, el abrazo de grasa al policía dejó su camisa blanca como un cuadro abstracto.',
+      '¡Qué época con Arrael y Alfredo! ¿Estás maricón? ¡Jajaja, el pobre policía todavía busca el quitamanchas para las manos negras de su camisa blanca!',
     ],
   },
   {
@@ -208,13 +208,76 @@ const CONTEXT_REPLIES: Array<{
       'Entre los cristales rotos de Barakaldo y Unai Viguri metiéndome fichas, vaya noche inolvidable.',
     ],
   },
+  {
+    trigger: /pasku|burgos|[aá]guila|encima de un coche/i,
+    senderId: 'pasku',
+    senderName: 'Pasku',
+    replies: [
+      '¡Aupa! Qué descontrol tan bueno en las fiestas de la uni de Burgos bebiendo, fumando y contando el chiste del águila encima de un coche.',
+      '¡Cuando volvamos a Burgos me subo a otro coche y os repito el chiste del águila!',
+    ],
+  },
+  {
+    trigger: /aguirre.*romo|\bromo\b/i,
+    senderId: 'aguirre_romo',
+    senderName: 'Aguirre (Romo)',
+    replies: [
+      '¡Aquí Aguirre de Romo, siempre listo para otra fiesta épica con Boni y VolldepotA!',
+      '¡Que no me confundan con el otro Aguirre, que yo soy el amigo de Boni de las fiestas de Romo!',
+    ],
+  },
+  {
+    trigger: /aguirre|m[uú]sico profesional/i,
+    senderId: 'aguirre_musico',
+    senderName: 'Aguirre (músico)',
+    replies: [
+      '¡Un abrazo, Boni! Para lo que necesite VolldepotA de equipo, sonido o arreglos, aquí tenéis a un amigo músico profesional.',
+      'Entre el otro Aguirre (el de Romo) poniendo la fiesta y yo ayudándoos en todo, el concierto sale redondo.',
+    ],
+  },
+  {
+    trigger: /casco viejo|gitan|vinos|sanos y salvos/i,
+    senderId: 'boni',
+    senderName: 'Ibon (Boni)',
+    replies: [
+      '¡Qué gran día con Arrael en el Casco Viejo! Unos vinos para quitar la vergüenza, todo el repertorio, unas gitanas guapísimas y casi perdemos las guitarras, pero volvimos en tren sanos y salvos.',
+      'De las mejores tardes de nuestra vida: guitarra al aire libre en el Casco Viejo con Arrael y vuelta en tren con las guitarras enteras.',
+    ],
+  },
+  {
+    trigger: /alfredo|vaginal intruder|voy de perfa|perfa/i,
+    senderId: 'alfredo',
+    senderName: 'Alfredo',
+    replies: [
+      '¡Voy de perfa! He pasado todo el setlist de VolldepotA por Excel y solo tengo una cosa más que añadir: ¡vaginal intruder!',
+      'Tranquilos chavales, que hoy voy de perfa. Eso sí, ¡vaginal intruder!',
+    ],
+  },
+  {
+    trigger: /slash|sepultura|cavalera|les paul/i,
+    senderId: 'boni',
+    senderName: 'Ibon (Boni)',
+    replies: [
+      '¡Soy fan acérrimo de Slash! Tengo su guitarra (o muy parecida) y encima la guitarra del cantante de Sepultura. ¡Arsenal de lujo para VolldepotA!',
+      'Con la guitarra tipo Slash en una mano y la del cantante de Sepultura en la otra, esta noche hacemos historia.',
+    ],
+  },
+  {
+    trigger: /olatz|olash|janire|vilarock|a dolor/i,
+    senderId: 'olatz',
+    senderName: 'Olatz (Olash)',
+    replies: [
+      '¡Supervivientes del Vilarock! Todas las bandas con Alfredo, Janire, mi hermano Aguirre y toda la tropa casi no lo contamos... ¡de ahí salió «¡A Dolor!»!',
+      '¡Que suene «¡A Dolor!» bien alto por el Vilarock!',
+    ],
+  },
 ];
 
 const FALLBACK_REPLIES: Array<{ senderId: CastMemberId; senderName: string; text: string }> = [
   {
     senderId: 'alfredo',
     senderName: 'Alfredo',
-    text: 'He anotado esa frase en el acta de Deusto. Mañana tenemos práctica a las 9:00, por cierto.',
+    text: 'He anotado esa frase en el acta de Deusto. Hoy voy de perfa... ¡vaginal intruder!',
   },
   {
     senderId: 'shellok',
@@ -234,7 +297,7 @@ const FALLBACK_REPLIES: Array<{ senderId: CastMemberId; senderName: string; text
   {
     senderId: 'fede',
     senderName: 'Fede',
-    text: '¡*SNIFF*! Como me quite más longitud en la próxima operación me quedo más corto que el solo de Boni. ¡Traed choripanes!',
+    text: '¡Hoy llevo la camiseta de Manowar —y mañana la de Stratovarius—! Como me quite más longitud en la próxima operación me quedo más corto que el solo de Boni. ¡Traed choripanes!',
   },
 ];
 

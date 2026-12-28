@@ -1086,10 +1086,6 @@ class ThrashSynthEngine {
       return -1; // async start signaled via onAudioStart
     }
 
-    if (style === 'femenina_sensual') {
-      this.playSensualBreathAccent();
-    }
-
     const timelineMs = this.startSpeechTimeline(trimmed, rate);
     const estMs = Math.min(24000, Math.max(1000, Math.round(timelineMs)));
     options?.onAudioStart?.(estMs);
@@ -1269,7 +1265,6 @@ class ThrashSynthEngine {
           const fallbackPitch = Math.max(0.6, Math.min(1.5, 0.96 + moodPitch));
           const tlMs = this.startSpeechTimeline(trimmed, fallbackRate);
           options?.onAudioStart?.(Math.min(24000, Math.max(1000, Math.round(tlMs))));
-          this.scheduleChorusSyllableTracks(trimmed, fallbackRate);
           this.speakSpanish(trimmed, fallbackPitch, fallbackRate, 1.0, options?.onEnd, 'normal');
         }
       })();
@@ -1291,7 +1286,6 @@ class ThrashSynthEngine {
     const timelineMs = this.startSpeechTimeline(trimmed, rate);
     const estMs = Math.min(24000, Math.max(1000, Math.round(timelineMs)));
     options?.onAudioStart?.(estMs);
-    this.scheduleChorusSyllableTracks(trimmed, rate);
     this.speakSpanish(trimmed, pitch, rate, 1.0, options?.onEnd, style);
 
     return estMs;
@@ -1359,26 +1353,8 @@ class ThrashSynthEngine {
 
   public playPuffLaugh(): void {
     this.stopSongSnippet(true);
-    const ctx = this.ensureContext();
-    if (!ctx || !this.masterGain || this.isMuted) return;
-    const now = ctx.currentTime;
-
-    // 3 overlapping male voices laughing "JA-JA-JA-JA!"
-    const voices = [
-      { pitch: 132, delay: 0.0, f1: 720, f2: 1240 },
-      { pitch: 162, delay: 0.05, f1: 780, f2: 1320 },
-      { pitch: 194, delay: 0.09, f1: 830, f2: 1410 },
-    ];
-
-    voices.forEach((v) => {
-      [0, 0.16, 0.32, 0.49, 0.68].forEach((beat, idx) => {
-        const t = now + v.delay + beat;
-        const p = v.pitch * (1 - idx * 0.045);
-        this.triggerFormantBurst(t, 0.13, p * 1.12, p * 0.84, v.f1, v.f2, 0.28);
-      });
-    });
-
-    this.speakSpanish('¡Ja, ja, ja, ja, ja!', 1.05, 1.25, 0.85);
+    if (this.isMuted) return;
+    this.speakSpanish('¡Ja, ja, ja, ja, ja!', 1.05, 1.25, 0.9);
   }
 
   public playSniff(): void {
@@ -1829,25 +1805,8 @@ class ThrashSynthEngine {
     };
 
     const preset = shoutPresets[shout];
-    const shoutVoices = [128, 164, 205];
-
-    shoutVoices.forEach((basePitch) => {
-      preset.syllables.forEach((syl) => {
-        this.triggerFormantBurst(
-          now + syl.t,
-          syl.dur,
-          basePitch * 1.15,
-          basePitch * 0.92,
-          syl.f1,
-          syl.f2,
-          0.3
-        );
-      });
-    });
-
-    this.playSnare(now, 0.38);
-    this.playDistortedGuitar(82.41, 0.5, 0.14);
-    this.playDistortedGuitar(123.47, 0.5, 0.11);
+    this.stopSongSnippet(true);
+    this.stopActiveHfSource();
 
     const style = options?.voiceStyle ?? 'normal';
     const effectivePitch = options?.pitch ?? preset.pitch;
